@@ -89,28 +89,6 @@ class UserInDB(User):
     password_hash: str
 
 
-class UserLocationBase(BaseModel):
-    """Base user location schema."""
-    latitude: Decimal
-    longitude: Decimal
-
-class UserLocationCreate(UserLocationBase):
-    """User location creation schema."""
-
-class UserLocationUpdate(UserLocationBase):
-    """User location update schema."""
-
-class UserLocation(UserLocationBase):
-    """User location schema."""
-    id: int
-    user_id: UUID
-    created_at: datetime
-    updated_at: Optional[datetime] = None
-    
-    class Config:
-        from_attributes = True
-
-
 class UserListResponse(BaseModel):
     """Response schema for user list."""
     users: List[User]
@@ -194,33 +172,4 @@ class VerificationResponse(BaseModel):
     user_id: UUID
     is_verified: bool
     verification_method: str
-    verified_at: Optional[datetime] = None
-
-
-# ============================================================================
-# USER LOCATIONS API SCHEMAS
-# ============================================================================
-
-class UserLocationResponse(BaseModel):
-    """User location response for the locations API."""
-    user_id: str
-    role: str
-    location: Dict[str, float]
-    
-    class Config:
-        from_attributes = True
-
-
-class Boundaries(BaseModel):
-    """Geographic boundaries."""
-    northWest: Dict[str, float]
-    southEast: Dict[str, float]
-
-
-class UserLocationsResponse(BaseModel):
-    """Response schema for user locations API."""
-    boundaries: Boundaries
-    users: List[UserLocationResponse]
-    total: int
-    skip: int
-    limit: int 
+    verified_at: Optional[datetime] = None 

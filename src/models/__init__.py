@@ -1,16 +1,15 @@
-# Models Package
+"""
+Models package.
+"""
 
-# Import all models
-from .auth import JWTToken, Permission, Role
 from .base import BaseModel
-from .user import User, UserLocation
+from .auth import Role, Permission, JWTToken
+from .user import User
 
-# Export all models
 __all__ = [
     "BaseModel",
-    "User",
-    "UserLocation",
-    "Role",
+    "Role", 
     "Permission",
     "JWTToken",
+    "User",
 ] 

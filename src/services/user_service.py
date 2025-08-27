@@ -13,7 +13,7 @@ from src.schemas.user import (
     UserCreate, UserUpdate, User, UserSearch, UserStatistics, UserListResponse
 )
 from src.repositories.base import BaseRepository
-from src.models.user import User as UserModel, UserLocation as UserLocationModel
+from src.models.user import User as UserModel
 from src.core.exceptions import (
     ValidationError, NotFoundError, ConflictError, handle_database_error,
     handle_generic_error
@@ -29,7 +29,6 @@ class UserService:
     def __init__(self, db: Session):
         self.db = db
         self.user_repository = BaseRepository(UserModel, db)
-        self.location_repository = BaseRepository(UserLocationModel, db)
     
     def _hash_password(self, password: str) -> str:
         """Hash a password."""
