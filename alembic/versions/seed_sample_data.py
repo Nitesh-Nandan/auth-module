@@ -1,7 +1,7 @@
 """seed_sample_data
 
 Revision ID: seed_sample_001
-Revises: auth_only_001
+Revises: auth_schema_001
 Create Date: 2025-01-27 11:00:00.000000
 
 """
@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 
 # revision identifiers, used by Alembic.
 revision = 'seed_sample_001'
-down_revision = 'auth_only_001'
+down_revision = 'auth_schema_001'
 branch_labels = None
 depends_on = None
 
@@ -98,8 +98,8 @@ def upgrade() -> None:
     # Seed roles
     for role_data in roles:
         op.execute(f"""
-            INSERT INTO roles (role_name, created_at, updated_at)
-            VALUES ('{role_data['name']}', NOW(), NOW())
+            INSERT INTO roles (role_name, description, created_at, updated_at)
+            VALUES ('{role_data['name']}', '{role_data['description']}', NOW(), NOW())
             ON CONFLICT (role_name) DO NOTHING
         """)
     
@@ -147,9 +147,117 @@ def upgrade() -> None:
             VALUES ('{refresh_token_hash}', '{user_row[0]}', 'refresh', false, '{refresh_expires_at}', NOW(), NOW())
             ON CONFLICT DO NOTHING
         """)
+    
+    # Set up role-permission associations
+    # Super admin gets all permissions
+    super_admin_role = op.get_bind().execute(
+        sa.text("SELECT id FROM roles WHERE role_name = 'super_admin'")
+    ).fetchone()
+    
+    if super_admin_role:
+        super_admin_id = super_admin_role[0]
+        for permission_name in permissions:
+            permission_result = op.get_bind().execute(
+                sa.text("SELECT id FROM permissions WHERE permission_name = :name"),
+                {"name": permission_name}
+            ).fetchone()
+            if permission_result:
+                permission_id = permission_result[0]
+                op.execute(f"""
+                    INSERT INTO role_permissions (role_id, permission_id)
+                    VALUES ({super_admin_id}, {permission_id})
+                    ON CONFLICT DO NOTHING
+                """)
+    
+    # Admin gets most permissions (excluding super admin specific ones)
+    admin_role = op.get_bind().execute(
+        sa.text("SELECT id FROM roles WHERE role_name = 'admin'")
+    ).fetchone()
+    
+    if admin_role:
+        admin_id = admin_role[0]
+        admin_permissions = [p for p in permissions if p not in ["admin:all"]]
+        for permission_name in admin_permissions:
+            permission_result = op.get_bind().execute(
+                sa.text("SELECT id FROM permissions WHERE permission_name = :name"),
+                {"name": permission_name}
+            ).fetchone()
+            if permission_result:
+                permission_id = permission_result[0]
+                op.execute(f"""
+                    INSERT INTO role_permissions (role_id, permission_id)
+                    VALUES ({admin_id}, {permission_id})
+                    ON CONFLICT DO NOTHING
+                """)
+    
+    # Manager gets limited permissions
+    manager_role = op.get_bind().execute(
+        sa.text("SELECT id FROM roles WHERE role_name = 'manager'")
+    ).fetchone()
+    
+    if manager_role:
+        manager_id = manager_role[0]
+        manager_permissions = ["user:read", "user:write", "role:read", "auth:login", "auth:logout", "auth:refresh"]
+        for permission_name in manager_permissions:
+            permission_result = op.get_bind().execute(
+                sa.text("SELECT id FROM permissions WHERE permission_name = :name"),
+                {"name": permission_name}
+            ).fetchone()
+            if permission_result:
+                permission_id = permission_result[0]
+                op.execute(f"""
+                    INSERT INTO role_permissions (role_id, permission_id)
+                    VALUES ({manager_id}, {permission_id})
+                    ON CONFLICT DO NOTHING
+                """)
+    
+    # Regular user gets basic permissions
+    user_role = op.get_bind().execute(
+        sa.text("SELECT id FROM roles WHERE role_name = 'user'")
+    ).fetchone()
+    
+    if user_role:
+        user_id = user_role[0]
+        user_permissions = ["user:read", "auth:login", "auth:logout", "auth:refresh"]
+        for permission_name in user_permissions:
+            permission_result = op.get_bind().execute(
+                sa.text("SELECT id FROM permissions WHERE permission_name = :name"),
+                {"name": permission_name}
+            ).fetchone()
+            if permission_result:
+                permission_id = permission_result[0]
+                op.execute(f"""
+                    INSERT INTO role_permissions (role_id, permission_id)
+                    VALUES ({user_id}, {permission_id})
+                    ON CONFLICT DO NOTHING
+                """)
+    
+    # Guest gets minimal permissions
+    guest_role = op.get_bind().execute(
+        sa.text("SELECT id FROM roles WHERE role_name = 'guest'")
+    ).fetchone()
+    
+    if guest_role:
+        guest_id = guest_role[0]
+        guest_permissions = ["auth:login"]
+        for permission_name in guest_permissions:
+            permission_result = op.get_bind().execute(
+                sa.text("SELECT id FROM permissions WHERE permission_name = :name"),
+                {"name": permission_name}
+            ).fetchone()
+            if permission_result:
+                permission_id = permission_result[0]
+                op.execute(f"""
+                    INSERT INTO role_permissions (role_id, permission_id)
+                    VALUES ({guest_id}, {permission_id})
+                    ON CONFLICT DO NOTHING
+                """)
 
 
 def downgrade() -> None:
+    # Remove role-permission associations
+    op.execute("DELETE FROM role_permissions")
+    
     # Remove sample data
     op.execute("DELETE FROM jwt_tokens WHERE token_hash LIKE 'access_token_%' OR token_hash LIKE 'refresh_token_%'")
     op.execute("DELETE FROM \"user\" WHERE email IN ('superadmin@example.com', 'admin@example.com', 'manager@example.com', 'user@example.com', 'guest@example.com')")

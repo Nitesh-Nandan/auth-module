@@ -6,7 +6,6 @@ from typing import Optional, List, Dict, Any
 
 from pydantic import BaseModel, EmailStr, field_validator, model_validator
 from uuid import UUID
-from decimal import Decimal
 
 
 class Role(BaseModel):

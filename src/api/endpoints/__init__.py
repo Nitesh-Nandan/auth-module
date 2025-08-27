@@ -1,7 +1,7 @@
 # API Endpoints Package
 
-from .auth import auth_router
+from .auth import router
 
 __all__ = [
-    "auth_router",
+    "router",
 ] 
